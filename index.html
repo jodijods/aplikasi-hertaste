@@ -456,10 +456,14 @@
         </div>
 
         <!-- Ongkir & Pembayaran -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
           <div>
             <label class="block text-xs font-semibold text-espresso mb-1">Ongkos Kirim (Rp)</label>
             <input type="number" id="ordShippingFee" value="0" min="0" step="500" oninput="recalculateOrderModalTotal()" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-espresso/15 text-sm font-semibold tabular-nums focus:outline-none focus:border-terracotta" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-espresso mb-1">Diskon (%)</label>
+            <input type="number" id="ordDiscountPercent" value="0" min="0" max="100" step="1" placeholder="0" oninput="recalculateOrderModalTotal()" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-espresso/15 text-sm font-semibold text-sage tabular-nums focus:outline-none focus:border-terracotta" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-espresso mb-1">Status Pembayaran</label>
@@ -472,6 +476,27 @@
           <div id="dpAmountWrapper" class="hidden">
             <label class="block text-xs font-semibold text-espresso mb-1">Nominal DP Masuk (Rp)</label>
             <input type="number" id="ordDpAmount" value="0" min="0" step="1000" oninput="recalculateOrderModalTotal()" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-espresso/15 text-sm font-semibold tabular-nums focus:outline-none focus:border-terracotta" />
+          </div>
+        </div>
+
+        <!-- Promo Buy 7 Get 1 Free -->
+        <div class="bg-sageBg/60 p-4 rounded-2xl border border-sage/20 space-y-3">
+          <label class="flex items-center justify-between gap-2 cursor-pointer">
+            <div>
+              <span class="text-xs font-bold text-espresso flex items-center gap-1.5">
+                <i data-lucide="gift" class="w-4 h-4 text-sage"></i>
+                <span>Promo Buy 7 Get 1 (Pilih 1 Kue Gratis)</span>
+              </span>
+              <p class="text-[11px] text-espresso/65 mt-0.5">Aktifkan untuk memilih 1 item kue gratis (Rp 0) dan otomatis masuk hitungan produksi dapur</p>
+            </div>
+            <input type="checkbox" id="ordHasFreeItem" onchange="toggleFreeItemWrapper()" class="w-4 h-4 accent-sage rounded cursor-pointer" />
+          </label>
+
+          <div id="freeItemWrapper" class="hidden pt-1">
+            <label class="block text-xs font-semibold text-espresso mb-1">Pilih Kue Gratis (1 pcs — Rp 0)</label>
+            <select id="ordFreeItemName" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-sage/30 text-xs font-semibold text-espresso focus:outline-none focus:border-sage">
+              <option value="">-- Pilih Kue Gratis --</option>
+            </select>
           </div>
         </div>
 
@@ -737,8 +762,20 @@
       return (order.items || []).reduce((sum, item) => sum + ((Number(item.price) || 0) * (Number(item.qty) || 0)), 0);
     }
 
+    function getOrderDiscountAmount(order) {
+      const subtotal = getOrderSubtotal(order);
+      if (order.discountPercent !== undefined && order.discountPercent !== null && Number(order.discountPercent) > 0) {
+        const pct = Math.min(100, Math.max(0, Number(order.discountPercent) || 0));
+        return Math.round((subtotal * pct) / 100);
+      }
+      return Number(order.discount) || 0;
+    }
+
     function getOrderTotal(order) {
-      return getOrderSubtotal(order) + (Number(order.shippingFee) || 0);
+      const subtotal = getOrderSubtotal(order);
+      const shipping = Number(order.shippingFee) || 0;
+      const discountAmount = getOrderDiscountAmount(order);
+      return Math.max(0, subtotal + shipping - discountAmount);
     }
 
     function getOrderPaid(order) {
@@ -887,6 +924,12 @@
           const key = (it.name || 'Item Tanpa Nama').trim();
           itemTotals[key] = (itemTotals[key] || 0) + (Number(it.qty) || 0);
         });
+        if (ord.freeItemName) {
+          const freeKey = String(ord.freeItemName).trim();
+          if (freeKey) {
+            itemTotals[freeKey] = (itemTotals[freeKey] || 0) + 1;
+          }
+        }
       });
 
       const bakingContainer = document.getElementById('bakingListContainer');
@@ -916,7 +959,7 @@
         upcomingContainer.innerHTML = `<p class="text-xs text-espresso/60 py-3">Semua pesanan sudah selesai dikirim!</p>`;
       } else {
         upcomingContainer.innerHTML = activeOrders.map(ord => {
-          const itemSummary = (ord.items || []).map(i => `${i.qty}x ${i.name}`).join(', ');
+          const itemSummary = (ord.items || []).map(i => `${i.qty}x ${i.name}`).join(', ') + (ord.freeItemName ? ` + FREE 1x ${ord.freeItemName}` : '');
           return `
             <div class="p-3.5 rounded-2xl bg-cream/80 border border-espresso/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <div class="min-w-0">
@@ -969,6 +1012,7 @@
           const matchQuery = !query ||
             String(ord.customerName || '').toLowerCase().includes(query) ||
             String(ord.orderCode || '').toLowerCase().includes(query) ||
+            String(ord.freeItemName || '').toLowerCase().includes(query) ||
             (ord.items || []).some(i => String(i.name || '').toLowerCase().includes(query));
           return matchStatus && matchQuery;
         })
@@ -982,6 +1026,8 @@
       container.innerHTML = filtered.map(ord => {
         const total = getOrderTotal(ord);
         const remaining = getOrderRemaining(ord);
+        const discountAmt = getOrderDiscountAmount(ord);
+        const discountPct = Number(ord.discountPercent) || 0;
         const payBadge = ord.paymentStatus === 'Lunas'
           ? 'bg-sageBg text-sage'
           : (ord.paymentStatus === 'DP' ? 'bg-amberBg text-amber-800' : 'bg-red-100 text-red-700');
@@ -1008,10 +1054,22 @@
                     <span class="tabular-nums text-espresso/75">${formatRupiah((Number(it.qty) || 0) * (Number(it.price) || 0))}</span>
                   </div>
                 `).join('')}
+                ${ord.freeItemName ? `
+                  <div class="flex justify-between text-xs text-sage font-semibold">
+                    <span>1x ${escapeHtml(ord.freeItemName)} (Promo Buy 7 Get 1)</span>
+                    <span>FREE (Rp 0)</span>
+                  </div>
+                ` : ''}
                 ${Number(ord.shippingFee) > 0 ? `
                   <div class="flex justify-between text-xs pt-1 border-t border-espresso/10 text-espresso/70">
                     <span>Ongkos Kirim</span>
                     <span class="tabular-nums">${formatRupiah(ord.shippingFee)}</span>
+                  </div>
+                ` : ''}
+                ${discountAmt > 0 ? `
+                  <div class="flex justify-between text-xs pt-1 border-t border-espresso/10 text-sage font-semibold">
+                    <span>Diskon${discountPct > 0 ? ` (${discountPct}%)` : ''}</span>
+                    <span class="tabular-nums">- ${formatRupiah(discountAmt)}</span>
                   </div>
                 ` : ''}
               </div>
@@ -1077,12 +1135,39 @@
     };
 
     window.deleteOrder = function deleteOrder(orderId) {
-      openConfirmDialog('Hapus Pesanan PO?', 'Pesanan ini akan dihapus permanen dari daftar PO.', () => {
+      openConfirmDialog('Hapus Pesanan PO?', 'Data pesanan ini akan dihapus permanen dari daftar.', () => {
         appData.orders = appData.orders.filter(o => o.id !== orderId);
         saveData();
         renderAllViews();
         showToast('Pesanan PO dihapus.');
       });
+    };
+
+    window.populateFreeItemSelect = function populateFreeItemSelect(selectedValue = '') {
+      const selectEl = document.getElementById('ordFreeItemName');
+      if (!selectEl) return;
+      const options = ['<option value="">-- Pilih Kue Gratis --</option>'];
+      appData.menus.forEach(m => {
+        const isSel = selectedValue && m.name === selectedValue ? 'selected' : '';
+        options.push(`<option value="${escapeHtml(m.name)}" ${isSel}>${escapeHtml(m.name)}</option>`);
+      });
+      if (selectedValue && !appData.menus.some(m => m.name === selectedValue)) {
+        options.push(`<option value="${escapeHtml(selectedValue)}" selected>${escapeHtml(selectedValue)}</option>`);
+      }
+      selectEl.innerHTML = options.join('');
+    };
+
+    window.toggleFreeItemWrapper = function toggleFreeItemWrapper() {
+      const checked = document.getElementById('ordHasFreeItem')?.checked;
+      const wrapper = document.getElementById('freeItemWrapper');
+      if (!wrapper) return;
+      if (checked) {
+        wrapper.classList.remove('hidden');
+      } else {
+        wrapper.classList.add('hidden');
+        const sel = document.getElementById('ordFreeItemName');
+        if (sel) sel.value = '';
+      }
     };
 
     window.openOrderModal = function openOrderModal(orderId = null) {
@@ -1100,9 +1185,20 @@
         document.getElementById('ordDeliveryDate').value = ord.deliveryDate || getTomorrowISO();
         document.getElementById('ordDeliveryMethod').value = ord.deliveryMethod || 'Pick Up';
         document.getElementById('ordShippingFee').value = Number(ord.shippingFee) || 0;
+        let initialPct = Number(ord.discountPercent) || 0;
+        if (!initialPct && Number(ord.discount) > 0) {
+          const sub = getOrderSubtotal(ord);
+          initialPct = sub > 0 ? Math.round((Number(ord.discount) / sub) * 100) : 0;
+        }
+        document.getElementById('ordDiscountPercent').value = initialPct;
         document.getElementById('ordPaymentStatus').value = ord.paymentStatus || 'Belum Bayar';
         document.getElementById('ordDpAmount').value = Number(ord.dpAmount) || 0;
         document.getElementById('ordNotes').value = ord.notes || '';
+
+        const hasFree = Boolean(ord.freeItemName);
+        document.getElementById('ordHasFreeItem').checked = hasFree;
+        populateFreeItemSelect(ord.freeItemName || '');
+        toggleFreeItemWrapper();
 
         (ord.items || []).forEach(it => addOrderItemRow(it.name, it.qty, it.price));
       } else {
@@ -1113,9 +1209,14 @@
         document.getElementById('ordDeliveryDate').value = getTomorrowISO();
         document.getElementById('ordDeliveryMethod').value = 'Pick Up';
         document.getElementById('ordShippingFee').value = 0;
+        document.getElementById('ordDiscountPercent').value = 0;
         document.getElementById('ordPaymentStatus').value = 'Belum Bayar';
         document.getElementById('ordDpAmount').value = 0;
         document.getElementById('ordNotes').value = '';
+
+        document.getElementById('ordHasFreeItem').checked = false;
+        populateFreeItemSelect('');
+        toggleFreeItemWrapper();
 
         const firstMenu = appData.menus[0];
         addOrderItemRow(firstMenu ? firstMenu.name : '', 1, firstMenu ? firstMenu.price : 0);
@@ -1200,7 +1301,9 @@
         subtotal += qty * price;
       });
       const shipping = Number(document.getElementById('ordShippingFee')?.value) || 0;
-      const total = subtotal + shipping;
+      const discountPct = Math.min(100, Math.max(0, Number(document.getElementById('ordDiscountPercent')?.value) || 0));
+      const discountAmount = Math.round((subtotal * discountPct) / 100);
+      const total = Math.max(0, subtotal + shipping - discountAmount);
       const status = document.getElementById('ordPaymentStatus')?.value || 'Belum Bayar';
       const dp = Number(document.getElementById('ordDpAmount')?.value) || 0;
 
@@ -1220,9 +1323,12 @@
       const deliveryDate = document.getElementById('ordDeliveryDate').value || getTomorrowISO();
       const deliveryMethod = document.getElementById('ordDeliveryMethod').value || 'Pick Up';
       const shippingFee = Number(document.getElementById('ordShippingFee').value) || 0;
+      const discountPercent = Math.min(100, Math.max(0, Number(document.getElementById('ordDiscountPercent').value) || 0));
       const paymentStatus = document.getElementById('ordPaymentStatus').value || 'Belum Bayar';
       const dpAmount = Number(document.getElementById('ordDpAmount').value) || 0;
       const notes = document.getElementById('ordNotes').value.trim();
+      const hasFreeItem = document.getElementById('ordHasFreeItem')?.checked;
+      const freeItemName = hasFreeItem ? (document.getElementById('ordFreeItemName')?.value || '').trim() : '';
 
       const items = [];
       document.querySelectorAll('.order-item-row').forEach(row => {
@@ -1239,6 +1345,15 @@
         return;
       }
 
+      if (hasFreeItem && !freeItemName) {
+        showToast('Pilih 1 kue gratis untuk promo Buy 7 Get 1.');
+        return;
+      }
+
+      const subtotal = items.reduce((s, i) => s + i.qty * i.price, 0);
+      const discount = Math.round((subtotal * discountPercent) / 100);
+      const finalTotal = Math.max(0, subtotal + shippingFee - discount);
+
       if (editId) {
         const idx = appData.orders.findIndex(o => o.id === editId);
         if (idx !== -1) {
@@ -1250,16 +1365,18 @@
             deliveryDate,
             deliveryMethod,
             items,
+            freeItemName,
             shippingFee,
+            discountPercent,
+            discount,
             paymentStatus,
-            dpAmount: paymentStatus === 'Lunas' ? (items.reduce((s, i) => s + i.qty * i.price, 0) + shippingFee) : dpAmount,
+            dpAmount: paymentStatus === 'Lunas' ? finalTotal : dpAmount,
             notes
           };
         }
         showToast('Pesanan PO berhasil diperbarui!');
       } else {
         const nextNum = 2601 + appData.orders.length;
-        const total = items.reduce((s, i) => s + i.qty * i.price, 0) + shippingFee;
         appData.orders.unshift({
           id: 'ord-' + Date.now(),
           orderCode: 'PO-' + nextNum,
@@ -1268,9 +1385,12 @@
           deliveryDate,
           deliveryMethod,
           items,
+          freeItemName,
           shippingFee,
+          discountPercent,
+          discount,
           paymentStatus,
-          dpAmount: paymentStatus === 'Lunas' ? total : dpAmount,
+          dpAmount: paymentStatus === 'Lunas' ? finalTotal : dpAmount,
           fulfillmentStatus: 'Antrean',
           notes
         });
@@ -1313,10 +1433,13 @@ Untuk pemesanan, silakan isi format berikut ya:
       const total = getOrderTotal(ord);
       const paid = getOrderPaid(ord);
       const remaining = getOrderRemaining(ord);
+      const discountAmt = getOrderDiscountAmount(ord);
+      const discountPct = Number(ord.discountPercent) || 0;
 
       const itemLines = (ord.items || [])
         .map(it => `• ${it.qty}x ${it.name} = ${formatRupiah((Number(it.qty) || 0) * (Number(it.price) || 0))}`)
         .join('\n');
+      const freeLine = ord.freeItemName ? `\n• 1x ${ord.freeItemName} (Promo Buy 7 Get 1) = FREE (Rp 0)` : '';
 
       const receiptText =
 `*NOTA PESANAN PRE-ORDER — ${bakery.toUpperCase()}*
@@ -1326,8 +1449,8 @@ Tanggal Kirim/Ambil: *${formatDateIndo(ord.deliveryDate)}*
 Metode: ${ord.deliveryMethod}
 
 *Rincian Pesanan:*
-${itemLines}
-${Number(ord.shippingFee) > 0 ? `• Ongkos Kirim = ${formatRupiah(ord.shippingFee)}\n` : ''}
+${itemLines}${freeLine}
+${Number(ord.shippingFee) > 0 ? `• Ongkos Kirim = ${formatRupiah(ord.shippingFee)}\n` : ''}${discountAmt > 0 ? `• Diskon${discountPct > 0 ? ` (${discountPct}%)` : ''} = -${formatRupiah(discountAmt)}\n` : ''}
 *Total Tagihan: ${formatRupiah(total)}*
 Status Pembayaran: *${ord.paymentStatus}*
 ${paid > 0 ? `Sudah Dibayar: ${formatRupiah(paid)}\n` : ''}${remaining > 0 ? `*Sisa Pelunasan: ${formatRupiah(remaining)}*\n` : '*(Lunas)*\n'}${ord.notes ? `\nCatatan: ${ord.notes}\n` : ''}${bank && remaining > 0 ? `\n*Transfer Pembayaran ke:*\n${bank}\n` : ''}
@@ -1368,6 +1491,10 @@ Terima kasih sudah memesan di *${bakery}*! 🤎`;
           const key = (it.name || '').trim().toLowerCase();
           bookedMap[key] = (bookedMap[key] || 0) + (Number(it.qty) || 0);
         });
+        if (ord.freeItemName) {
+          const freeKey = String(ord.freeItemName).trim().toLowerCase();
+          if (freeKey) bookedMap[freeKey] = (bookedMap[freeKey] || 0) + 1;
+        }
       });
 
       if (appData.menus.length === 0) {
