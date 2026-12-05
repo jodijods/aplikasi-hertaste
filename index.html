@@ -224,6 +224,27 @@
       </section>
 
       <!-- =================================================================== -->
+      <!-- TAB 2: PESANAN PO                                                   -->
+      <!-- =================================================================== -->
+      <section id="tab-orders" class="tab-section hidden space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+            <button onclick="setOrderFilter('ALL')" data-status-filter="ALL" class="order-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-espresso text-white whitespace-nowrap">Semua</button>
+            <button onclick="setOrderFilter('Antrean')" data-status-filter="Antrean" class="order-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-espresso/75 border border-espresso/10 whitespace-nowrap">Antrean</button>
+            <button onclick="setOrderFilter('Dipanggang')" data-status-filter="Dipanggang" class="order-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-espresso/75 border border-espresso/10 whitespace-nowrap">Dipanggang</button>
+            <button onclick="setOrderFilter('Siap Kirim')" data-status-filter="Siap Kirim" class="order-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-espresso/75 border border-espresso/10 whitespace-nowrap">Siap Kirim</button>
+            <button onclick="setOrderFilter('Selesai')" data-status-filter="Selesai" class="order-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-espresso/75 border border-espresso/10 whitespace-nowrap">Selesai</button>
+          </div>
+          <div class="relative w-full sm:w-64">
+            <i data-lucide="search" class="w-4 h-4 text-espresso/40 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="orderSearchInput" oninput="renderOrders()" placeholder="Cari pemesan, kode PO, kue..." class="w-full pl-9 pr-3.5 py-2 rounded-xl bg-white border border-espresso/15 text-xs focus:outline-none focus:border-terracotta" />
+          </div>
+        </div>
+
+        <div id="ordersListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- =================================================================== -->
       <!-- TAB 3: KATALOG KUE, KUOTA & STOK PACKAGING                          -->
       <!-- =================================================================== -->
       <section id="tab-catalog" class="tab-section hidden space-y-6">
@@ -256,6 +277,65 @@
           </div>
 
           <div id="packagingGridContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- TAB 4: BELANJA BAHAN & BIAYA OPERASIONAL                            -->
+      <!-- =================================================================== -->
+      <section id="tab-expenses" class="tab-section hidden space-y-6">
+        <div class="bg-white p-5 md:p-6 rounded-2xl border border-espresso/10 shadow-2xs">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h3 class="font-serif text-lg font-bold text-espresso">Catat Pengeluaran Dapur</h3>
+              <p class="text-xs text-espresso/60">Otomatis memotong estimasi laba bersih di Ringkasan</p>
+            </div>
+            <div class="text-right">
+              <p class="text-[11px] text-espresso/55 uppercase font-semibold">Total Biaya</p>
+              <p id="expenseHeaderTotal" class="font-serif text-lg font-bold text-terracotta tabular-nums">Rp 0</p>
+            </div>
+          </div>
+
+          <form onsubmit="handleSaveExpense(event)" class="space-y-4">
+            <div class="flex flex-wrap gap-2">
+              <label class="cursor-pointer">
+                <input type="radio" name="expCategory" value="Bahan Baku" checked class="peer hidden" />
+                <span class="inline-block px-3 py-1.5 rounded-xl text-xs font-semibold bg-cream border border-espresso/15 peer-checked:bg-espresso peer-checked:text-white transition">Bahan Baku</span>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="expCategory" value="Kemasan & Stiker" class="peer hidden" />
+                <span class="inline-block px-3 py-1.5 rounded-xl text-xs font-semibold bg-cream border border-espresso/15 peer-checked:bg-espresso peer-checked:text-white transition">Kemasan & Stiker</span>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="expCategory" value="Gas & Listrik" class="peer hidden" />
+                <span class="inline-block px-3 py-1.5 rounded-xl text-xs font-semibold bg-cream border border-espresso/15 peer-checked:bg-espresso peer-checked:text-white transition">Gas & Listrik</span>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="expCategory" value="Kurir & Lainnya" class="peer hidden" />
+                <span class="inline-block px-3 py-1.5 rounded-xl text-xs font-semibold bg-cream border border-espresso/15 peer-checked:bg-espresso peer-checked:text-white transition">Kurir & Lainnya</span>
+              </label>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+              <div class="sm:col-span-3">
+                <input type="date" id="expDate" required class="w-full px-3.5 py-2.5 rounded-xl bg-cream border border-espresso/15 text-xs font-semibold focus:outline-none focus:border-terracotta" />
+              </div>
+              <div class="sm:col-span-5">
+                <input type="text" id="expTitle" required placeholder="Keterangan belanja (misal: Butter Wisman 2 kaleng)" class="w-full px-3.5 py-2.5 rounded-xl bg-cream border border-espresso/15 text-xs focus:outline-none focus:border-terracotta" />
+              </div>
+              <div class="sm:col-span-4 flex gap-2">
+                <input type="number" id="expAmount" required min="100" step="500" placeholder="Nominal (Rp)" class="w-full px-3.5 py-2.5 rounded-xl bg-cream border border-espresso/15 text-xs font-bold tabular-nums focus:outline-none focus:border-terracotta" />
+                <button type="submit" class="px-4 py-2.5 rounded-xl bg-terracotta hover:bg-terracottaDark text-white text-xs font-bold shrink-0 transition">Simpan</button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-espresso/10 shadow-2xs overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-espresso/10 bg-cream/50">
+            <h4 class="text-xs font-bold text-espresso uppercase tracking-wider">Riwayat Pengeluaran</h4>
+          </div>
+          <div id="expensesListContainer" class="divide-y divide-espresso/10"></div>
         </div>
       </section>
 
@@ -506,17 +586,15 @@
           <label class="block text-xs font-semibold text-espresso mb-1">Kuota Maksimal per Kloter PO (Opsional)</label>
           <input type="number" id="menuQuota" min="0" placeholder="Contoh: 30 (isi 0 jika tanpa batas)" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-espresso/15 text-sm tabular-nums focus:outline-none focus:border-terracotta" />
         </div>
-        <div class="grid grid-cols-3 gap-3">
-          <div class="col-span-2">
-            <label class="block text-xs font-semibold text-espresso mb-1">Packaging yang Dipakai</label>
-            <select id="menuPackagingId" class="w-full px-3 py-2.5 rounded-xl bg-white border border-espresso/15 text-xs font-semibold focus:outline-none focus:border-terracotta">
-              <option value="">-- Tanpa Packaging --</option>
-            </select>
+        <div class="bg-white p-3.5 rounded-2xl border border-espresso/10 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-bold text-espresso">Packaging yang Dipakai (per 1 pcs kue)</label>
+            <button type="button" onclick="addMenuPackagingRow()" class="text-xs font-bold text-terracotta hover:underline flex items-center gap-1">
+              <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+              <span>Tambah Packaging</span>
+            </button>
           </div>
-          <div>
-            <label class="block text-xs font-semibold text-espresso mb-1">Pakai / Pcs</label>
-            <input type="number" id="menuPackagingQty" min="1" value="1" class="w-full px-3 py-2.5 rounded-xl bg-white border border-espresso/15 text-xs font-bold text-center tabular-nums focus:outline-none focus:border-terracotta" />
-          </div>
+          <div id="menuPackagingsContainer" class="space-y-2"></div>
         </div>
         <div class="flex gap-2.5 pt-2">
           <button type="button" onclick="closeMenuModal()" class="flex-1 py-2.5 rounded-xl bg-creamDark text-espresso text-sm font-semibold">Batal</button>
@@ -890,6 +968,17 @@
     }
 
     // Hitung kebutuhan packaging dari 1 order (termasuk kue gratis Buy 7 Get 1)
+    function getMenuPackagingList(menu) {
+      if (!menu) return [];
+      if (Array.isArray(menu.packagings) && menu.packagings.length > 0) {
+        return menu.packagings.filter(p => p && p.packagingId);
+      }
+      if (menu.packagingId) {
+        return [{ packagingId: menu.packagingId, qty: Math.max(1, Number(menu.packagingQty) || 1) }];
+      }
+      return [];
+    }
+
     function getOrderPackagingUsageMap(order) {
       const usage = {};
       if (!order) return usage;
@@ -897,10 +986,11 @@
       const addMenuUsage = (menuName, qty) => {
         if (!menuName || !qty) return;
         const matchedMenu = appData.menus.find(m => m.name.trim().toLowerCase() === String(menuName).trim().toLowerCase());
-        if (matchedMenu && matchedMenu.packagingId) {
-          const perUnit = Math.max(1, Number(matchedMenu.packagingQty) || 1);
-          usage[matchedMenu.packagingId] = (usage[matchedMenu.packagingId] || 0) + (qty * perUnit);
-        }
+        const pkgList = getMenuPackagingList(matchedMenu);
+        pkgList.forEach(pItem => {
+          const perUnit = Math.max(1, Number(pItem.qty) || 1);
+          usage[pItem.packagingId] = (usage[pItem.packagingId] || 0) + (qty * perUnit);
+        });
       };
 
       (order.items || []).forEach(it => addMenuUsage(it.name, Number(it.qty) || 0));
@@ -1568,7 +1658,12 @@ Terima kasih sudah memesan di *${bakery}*! 🤎`;
         const booked = bookedMap[(menu.name || '').trim().toLowerCase()] || 0;
         const quota = Number(menu.quota) || 0;
         const pct = quota > 0 ? Math.min(100, Math.round((booked / quota) * 100)) : 0;
-        const linkedPkg = (appData.packagings || []).find(p => p.id === menu.packagingId);
+        const pkgItems = getMenuPackagingList(menu);
+        const linkedPkgBadges = pkgItems.map(pItem => {
+          const pkgObj = (appData.packagings || []).find(p => p.id === pItem.packagingId);
+          if (!pkgObj) return '';
+          return `<p class="text-[11px] text-espresso/65 mt-1 flex items-center gap-1"><i data-lucide="package" class="w-3.5 h-3.5 text-sage shrink-0"></i><span class="truncate">${Math.max(1, Number(pItem.qty) || 1)}x ${escapeHtml(pkgObj.name)} (Sisa: ${pkgObj.stock})</span></p>`;
+        }).join('');
 
         return `
           <div class="bg-white p-5 rounded-2xl border border-espresso/10 shadow-2xs flex flex-col justify-between space-y-4">
@@ -1586,7 +1681,7 @@ Terima kasih sudah memesan di *${bakery}*! 🤎`;
               </div>
               <h4 class="font-serif text-base font-bold text-espresso mt-2">${escapeHtml(menu.name)}</h4>
               <p class="font-serif text-lg font-bold text-terracotta mt-1 tabular-nums">${formatRupiah(menu.price)}</p>
-              ${linkedPkg ? `<p class="text-[11px] text-espresso/65 mt-1.5 flex items-center gap-1"><i data-lucide="package" class="w-3.5 h-3.5 text-sage"></i><span>${Number(menu.packagingQty) || 1}x ${escapeHtml(linkedPkg.name)} (Sisa: ${linkedPkg.stock})</span></p>` : ''}
+              ${linkedPkgBadges}
             </div>
 
             <div class="pt-3 border-t border-espresso/10 space-y-1.5">
@@ -1606,18 +1701,55 @@ Terima kasih sudah memesan di *${bakery}*! 🤎`;
       refreshIcons();
     }
 
-    function populateMenuPackagingSelect(selectedPkgId = '') {
-      const sel = document.getElementById('menuPackagingId');
-      if (!sel) return;
-      const opts = ['<option value="">-- Tanpa Packaging --</option>'];
+    window.addMenuPackagingRow = function addMenuPackagingRow(selectedPkgId = '', qty = 1) {
+      const container = document.getElementById('menuPackagingsContainer');
+      if (!container) return;
+
+      const row = document.createElement('div');
+      row.className = 'menu-pkg-row grid grid-cols-12 gap-2 items-center';
+
+      const opts = ['<option value="">-- Pilih Packaging --</option>'];
       (appData.packagings || []).forEach(p => {
         const isSel = selectedPkgId && p.id === selectedPkgId ? 'selected' : '';
         opts.push(`<option value="${escapeHtml(p.id)}" ${isSel}>${escapeHtml(p.name)} (Stok: ${p.stock})</option>`);
       });
-      sel.innerHTML = opts.join('');
-    }
+
+      row.innerHTML = `
+        <div class="col-span-8">
+          <select class="menu-pkg-select w-full px-3 py-2 rounded-xl bg-cream border border-espresso/15 text-xs font-semibold focus:outline-none focus:border-terracotta">
+            ${opts.join('')}
+          </select>
+        </div>
+        <div class="col-span-3">
+          <input type="number" min="1" value="${Math.max(1, Number(qty) || 1)}" title="Jumlah pakai per 1 pcs kue" class="menu-pkg-qty w-full px-2 py-2 rounded-xl bg-cream border border-espresso/15 text-xs font-bold text-center tabular-nums focus:outline-none focus:border-terracotta" />
+        </div>
+        <div class="col-span-1 flex justify-center">
+          <button type="button" onclick="removeMenuPackagingRow(this)" class="p-1.5 rounded-lg text-red-600 hover:bg-red-50" title="Hapus Baris">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      `;
+      container.appendChild(row);
+      refreshIcons();
+    };
+
+    window.removeMenuPackagingRow = function removeMenuPackagingRow(btn) {
+      const container = document.getElementById('menuPackagingsContainer');
+      const rows = container ? container.querySelectorAll('.menu-pkg-row') : [];
+      if (rows.length <= 1) {
+        const sel = rows[0]?.querySelector('.menu-pkg-select');
+        const qtyInput = rows[0]?.querySelector('.menu-pkg-qty');
+        if (sel) sel.value = '';
+        if (qtyInput) qtyInput.value = 1;
+        return;
+      }
+      btn.closest('.menu-pkg-row')?.remove();
+    };
 
     window.openMenuModal = function openMenuModal(menuId = null) {
+      const pkgContainer = document.getElementById('menuPackagingsContainer');
+      if (pkgContainer) pkgContainer.innerHTML = '';
+
       if (menuId) {
         const m = appData.menus.find(x => x.id === menuId);
         if (!m) return;
@@ -1627,8 +1759,13 @@ Terima kasih sudah memesan di *${bakery}*! 🤎`;
         document.getElementById('menuCategory').value = m.category || 'Kue Kering';
         document.getElementById('menuPrice').value = m.price;
         document.getElementById('menuQuota').value = m.quota || 0;
-        populateMenuPackagingSelect(m.packagingId || '');
-        document.getElementById('menuPackagingQty').value = m.packagingQty || 1;
+
+        const existingPkgs = getMenuPackagingList(m);
+        if (existingPkgs.length > 0) {
+          existingPkgs.forEach(pItem => addMenuPackagingRow(pItem.packagingId, pItem.qty));
+        } else {
+          addMenuPackagingRow('', 1);
+        }
       } else {
         document.getElementById('menuModalTitle').textContent = 'Tambah Menu Kue';
         document.getElementById('editMenuId').value = '';
@@ -1636,8 +1773,7 @@ Terima kasih sudah memesan di *${bakery}*! 🤎`;
         document.getElementById('menuCategory').value = 'Kue Kering';
         document.getElementById('menuPrice').value = '';
         document.getElementById('menuQuota').value = 30;
-        populateMenuPackagingSelect('');
-        document.getElementById('menuPackagingQty').value = 1;
+        addMenuPackagingRow('', 1);
       }
       document.getElementById('menuModal').classList.remove('hidden');
       refreshIcons();
@@ -1654,8 +1790,17 @@ Terima kasih sudah memesan di *${bakery}*! 🤎`;
       const category = document.getElementById('menuCategory').value;
       const price = Number(document.getElementById('menuPrice').value) || 0;
       const quota = Number(document.getElementById('menuQuota').value) || 0;
-      const packagingId = document.getElementById('menuPackagingId')?.value || '';
-      const packagingQty = Math.max(1, Number(document.getElementById('menuPackagingQty')?.value) || 1);
+
+      const pkgMap = {};
+      document.querySelectorAll('.menu-pkg-row').forEach(row => {
+        const pkgId = row.querySelector('.menu-pkg-select')?.value || '';
+        const qty = Math.max(1, Number(row.querySelector('.menu-pkg-qty')?.value) || 1);
+        if (pkgId) {
+          pkgMap[pkgId] = (pkgMap[pkgId] || 0) + qty;
+        }
+      });
+      const packagings = Object.entries(pkgMap).map(([packagingId, qty]) => ({ packagingId, qty }));
+      const firstPkg = packagings[0] || { packagingId: '', qty: 1 };
 
       if (!name || price <= 0) {
         showToast('Isi nama kue dan harga jual dengan benar.');
@@ -1665,7 +1810,16 @@ Terima kasih sudah memesan di *${bakery}*! 🤎`;
       if (editId) {
         const idx = appData.menus.findIndex(m => m.id === editId);
         if (idx !== -1) {
-          appData.menus[idx] = { ...appData.menus[idx], name, category, price, quota, packagingId, packagingQty };
+          appData.menus[idx] = {
+            ...appData.menus[idx],
+            name,
+            category,
+            price,
+            quota,
+            packagings,
+            packagingId: firstPkg.packagingId,
+            packagingQty: firstPkg.qty
+          };
         }
         showToast('Menu diperbarui!');
       } else {
@@ -1675,8 +1829,9 @@ Terima kasih sudah memesan di *${bakery}*! 🤎`;
           category,
           price,
           quota,
-          packagingId,
-          packagingQty
+          packagings,
+          packagingId: firstPkg.packagingId,
+          packagingQty: firstPkg.qty
         });
         showToast('Menu baru ditambahkan!');
       }
@@ -1825,6 +1980,9 @@ Terima kasih sudah memesan di *${bakery}*! 🤎`;
         appData.packagings = (appData.packagings || []).filter(p => p.id !== pkgId);
         appData.menus.forEach(m => {
           if (m.packagingId === pkgId) m.packagingId = '';
+          if (Array.isArray(m.packagings)) {
+            m.packagings = m.packagings.filter(p => p.packagingId !== pkgId);
+          }
         });
         saveData();
         renderAllViews();
