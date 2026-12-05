@@ -265,15 +265,21 @@
 
         <!-- Manajemen Stok Packaging (Kaleng, Toples, Box Hampers) -->
         <div class="pt-4 border-t border-espresso/10 space-y-4">
-          <div class="flex items-center justify-between">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h3 class="font-serif text-lg font-bold text-espresso">Stok Packaging (Kaleng, Toples & Box)</h3>
               <p class="text-xs text-espresso/60">Stok otomatis berkurang saat PO dicatat (termasuk kue gratis Buy 7 Get 1)</p>
             </div>
-            <button onclick="openPackagingModal()" class="px-4 py-2.5 rounded-xl bg-terracotta hover:bg-terracottaDark text-white text-xs font-bold flex items-center gap-1.5 transition">
-              <i data-lucide="package-plus" class="w-4 h-4"></i>
-              <span>Tambah Packaging</span>
-            </button>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="recalculatePackagingFromAllOrders()" class="px-3.5 py-2.5 rounded-xl bg-creamDark hover:bg-espresso/10 text-espresso text-xs font-bold flex items-center gap-1.5 border border-espresso/15 transition">
+                <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-terracotta"></i>
+                <span>Potong Stok dari PO Lama</span>
+              </button>
+              <button onclick="openPackagingModal()" class="px-4 py-2.5 rounded-xl bg-terracotta hover:bg-terracottaDark text-white text-xs font-bold flex items-center gap-1.5 transition">
+                <i data-lucide="package-plus" class="w-4 h-4"></i>
+                <span>Tambah Packaging</span>
+              </button>
+            </div>
           </div>
 
           <div id="packagingGridContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
@@ -1910,6 +1916,48 @@ Terima kasih sudah memesan di *${bakery}*! 🤎`;
       saveData();
       renderAllViews();
       showToast(`Stok ${pkg.name}: ${pkg.stock} ${pkg.unit || 'pcs'}`);
+    };
+
+    window.recalculatePackagingFromAllOrders = function recalculatePackagingFromAllOrders() {
+      if (!Array.isArray(appData.packagings) || appData.packagings.length === 0) {
+        showToast('Tambahkan data packaging terlebih dahulu.');
+        return;
+      }
+
+      const totalUsedByPkg = {};
+      (appData.orders || []).forEach(ord => {
+        const usage = getOrderPackagingUsageMap(ord);
+        Object.entries(usage).forEach(([pkgId, qty]) => {
+          totalUsedByPkg[pkgId] = (totalUsedByPkg[pkgId] || 0) + qty;
+        });
+      });
+
+      const usedEntries = Object.entries(totalUsedByPkg);
+      if (usedEntries.length === 0) {
+        showToast('Belum ada menu yang ditautkan ke packaging pada PO yang tercatat.');
+        return;
+      }
+
+      const summaryLines = usedEntries.map(([pkgId, usedQty]) => {
+        const pkg = appData.packagings.find(p => p.id === pkgId);
+        return pkg ? `${pkg.name}: terpakai ${usedQty} ${pkg.unit || 'pcs'}` : '';
+      }).filter(Boolean).join(' • ');
+
+      openConfirmDialog(
+        'Potong Stok dari PO yang Sudah Masuk?',
+        `Sistem akan memotong stok packaging saat ini berdasarkan total seluruh PO yang tercatat (${summaryLines}). Lanjutkan?`,
+        () => {
+          usedEntries.forEach(([pkgId, usedQty]) => {
+            const pkg = appData.packagings.find(p => p.id === pkgId);
+            if (pkg) {
+              pkg.stock = Math.max(0, (Number(pkg.stock) || 0) - usedQty);
+            }
+          });
+          saveData();
+          renderAllViews();
+          showToast('Stok packaging berhasil dipotong sesuai total PO yang masuk!');
+        }
+      );
     };
 
     window.openPackagingModal = function openPackagingModal(pkgId = null) {
