@@ -195,6 +195,21 @@
           <div id="bakingListContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
         </div>
 
+        <!-- Peringatan Stok Packaging Menipis (Muncul jika ada stok menipis/habis) -->
+        <div id="lowPackagingAlertBox" class="hidden bg-amberBg/60 p-4 md:p-5 rounded-2xl border border-amber-300/80 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <i data-lucide="package-open" class="w-5 h-5 text-terracotta"></i>
+              <div>
+                <h3 class="font-serif text-base font-bold text-espresso">Peringatan Stok Packaging Menipis</h3>
+                <p class="text-[11px] text-espresso/70">Stok kaleng/toples/box berikut sudah mencapai batas minimum</p>
+              </div>
+            </div>
+            <button onclick="switchTab('catalog')" class="px-3 py-1.5 rounded-xl bg-espresso text-white text-xs font-bold hover:bg-espressoLight transition">Kelola Stok →</button>
+          </div>
+          <div id="lowPackagingListContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+        </div>
+
         <!-- Jadwal Pengiriman Terdekat -->
         <div class="bg-white p-5 md:p-6 rounded-2xl border border-espresso/10 shadow-2xs space-y-4">
           <div class="flex items-center justify-between">
@@ -209,111 +224,38 @@
       </section>
 
       <!-- =================================================================== -->
-      <!-- TAB 2: DAFTAR PESANAN PO                                            -->
+      <!-- TAB 3: KATALOG KUE, KUOTA & STOK PACKAGING                          -->
       <!-- =================================================================== -->
-      <section id="tab-orders" class="tab-section hidden space-y-5">
-        <!-- Filter & Search -->
-        <div class="flex flex-col sm:flex-row gap-3 justify-between">
-          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
-            <button onclick="setOrderFilter('ALL')" data-status-filter="ALL" class="order-filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-espresso text-white whitespace-nowrap">Semua</button>
-            <button onclick="setOrderFilter('Antrean')" data-status-filter="Antrean" class="order-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-espresso/75 border border-espresso/10 whitespace-nowrap">Antrean</button>
-            <button onclick="setOrderFilter('Dipanggang')" data-status-filter="Dipanggang" class="order-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-espresso/75 border border-espresso/10 whitespace-nowrap">Dipanggang</button>
-            <button onclick="setOrderFilter('Siap Kirim')" data-status-filter="Siap Kirim" class="order-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-espresso/75 border border-espresso/10 whitespace-nowrap">Siap Kirim</button>
-            <button onclick="setOrderFilter('Selesai')" data-status-filter="Selesai" class="order-filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white text-espresso/75 border border-espresso/10 whitespace-nowrap">Selesai</button>
-          </div>
-
-          <div class="relative sm:w-64">
-            <i data-lucide="search" class="w-4 h-4 text-espresso/40 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-            <input type="text" id="orderSearchInput" oninput="renderOrders()" placeholder="Cari nama / kode PO..." class="w-full pl-9 pr-3.5 py-2 rounded-xl bg-white border border-espresso/15 text-xs focus:outline-none focus:border-terracotta" />
-          </div>
-        </div>
-
-        <div id="ordersListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
-      </section>
-
-      <!-- =================================================================== -->
-      <!-- TAB 3: KATALOG KUE & KUOTA                                          -->
-      <!-- =================================================================== -->
-      <section id="tab-catalog" class="tab-section hidden space-y-5">
-        <div class="flex items-center justify-between">
-          <div>
-            <h3 class="font-serif text-lg font-bold text-espresso">Daftar Menu & Kuota Kloter</h3>
-            <p class="text-xs text-espresso/60">Kuota otomatis terhitung dari jumlah pesanan PO yang masuk</p>
-          </div>
-          <button onclick="openMenuModal()" class="px-4 py-2.5 rounded-xl bg-espresso text-white text-xs font-bold flex items-center gap-1.5 hover:bg-espressoLight transition">
-            <i data-lucide="plus" class="w-4 h-4"></i>
-            <span>Tambah Menu</span>
-          </button>
-        </div>
-
-        <div id="catalogGridContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-      </section>
-
-      <!-- =================================================================== -->
-      <!-- TAB 4: BELANJA BAHAN & BIAYA                                        -->
-      <!-- =================================================================== -->
-      <section id="tab-expenses" class="tab-section hidden space-y-6">
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <!-- Form Catat Biaya -->
-          <div class="bg-white p-5 rounded-2xl border border-espresso/10 shadow-2xs h-fit">
-            <h3 class="font-serif text-lg font-bold text-espresso mb-1">Catat Pengeluaran</h3>
-            <p class="text-xs text-espresso/60 mb-4">Belanja bahan kue, kotak hampers, gas, atau ongkir</p>
-
-            <form onsubmit="handleSaveExpense(event)" class="space-y-3.5">
-              <div>
-                <label class="block text-xs font-semibold text-espresso mb-1">Tanggal</label>
-                <input type="date" id="expDate" required class="w-full px-3.5 py-2 rounded-xl bg-cream border border-espresso/15 text-xs font-semibold focus:outline-none focus:border-terracotta" />
-              </div>
-
-              <div>
-                <label class="block text-xs font-semibold text-espresso mb-1">Kategori Biaya</label>
-                <div class="grid grid-cols-2 gap-2 text-xs">
-                  <label class="flex items-center gap-2 p-2 rounded-xl bg-cream border border-espresso/10 cursor-pointer">
-                    <input type="radio" name="expCategory" value="Bahan Baku" checked class="accent-terracotta" />
-                    <span>Bahan Baku</span>
-                  </label>
-                  <label class="flex items-center gap-2 p-2 rounded-xl bg-cream border border-espresso/10 cursor-pointer">
-                    <input type="radio" name="expCategory" value="Kemasan & Stiker" class="accent-terracotta" />
-                    <span>Kemasan</span>
-                  </label>
-                  <label class="flex items-center gap-2 p-2 rounded-xl bg-cream border border-espresso/10 cursor-pointer">
-                    <input type="radio" name="expCategory" value="Gas & Listrik" class="accent-terracotta" />
-                    <span>Gas & Listrik</span>
-                  </label>
-                  <label class="flex items-center gap-2 p-2 rounded-xl bg-cream border border-espresso/10 cursor-pointer">
-                    <input type="radio" name="expCategory" value="Operasional Lain" class="accent-terracotta" />
-                    <span>Lainnya</span>
-                  </label>
-                </div>
-              </div>
-
-              <div>
-                <label class="block text-xs font-semibold text-espresso mb-1">Keterangan Belanja *</label>
-                <input type="text" id="expTitle" required placeholder="Contoh: Tepung Protein Rendah 5kg & Telur" class="w-full px-3.5 py-2 rounded-xl bg-cream border border-espresso/15 text-xs focus:outline-none focus:border-terracotta" />
-              </div>
-
-              <div>
-                <label class="block text-xs font-semibold text-espresso mb-1">Nominal (Rp) *</label>
-                <input type="number" id="expAmount" required min="500" step="500" placeholder="125000" class="w-full px-3.5 py-2 rounded-xl bg-cream border border-espresso/15 text-xs font-bold tabular-nums focus:outline-none focus:border-terracotta" />
-              </div>
-
-              <button type="submit" class="w-full py-2.5 rounded-xl bg-terracotta hover:bg-terracottaDark text-white text-xs font-bold shadow-sm transition">
-                Simpan Pengeluaran
-              </button>
-            </form>
-          </div>
-
-          <!-- Riwayat Pengeluaran -->
-          <div class="lg:col-span-2 bg-white rounded-2xl border border-espresso/10 shadow-2xs overflow-hidden">
-            <div class="p-5 border-b border-espresso/10 flex items-center justify-between">
-              <div>
-                <h3 class="font-serif text-lg font-bold text-espresso">Riwayat Pengeluaran Dapur</h3>
-                <p class="text-xs text-espresso/60">Otomatis mengurangi estimasi laba bersih PO</p>
-              </div>
-              <span id="expenseHeaderTotal" class="font-serif text-base font-bold text-terracotta tabular-nums">Rp 0</span>
+      <section id="tab-catalog" class="tab-section hidden space-y-6">
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="font-serif text-lg font-bold text-espresso">Daftar Menu & Kuota Kloter</h3>
+              <p class="text-xs text-espresso/60">Kuota dan pemakaian packaging otomatis terhitung dari pesanan PO</p>
             </div>
-            <div id="expensesListContainer" class="divide-y divide-espresso/10"></div>
+            <button onclick="openMenuModal()" class="px-4 py-2.5 rounded-xl bg-espresso text-white text-xs font-bold flex items-center gap-1.5 hover:bg-espressoLight transition">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Tambah Menu</span>
+            </button>
           </div>
+
+          <div id="catalogGridContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </div>
+
+        <!-- Manajemen Stok Packaging (Kaleng, Toples, Box Hampers) -->
+        <div class="pt-4 border-t border-espresso/10 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="font-serif text-lg font-bold text-espresso">Stok Packaging (Kaleng, Toples & Box)</h3>
+              <p class="text-xs text-espresso/60">Stok otomatis berkurang saat PO dicatat (termasuk kue gratis Buy 7 Get 1)</p>
+            </div>
+            <button onclick="openPackagingModal()" class="px-4 py-2.5 rounded-xl bg-terracotta hover:bg-terracottaDark text-white text-xs font-bold flex items-center gap-1.5 transition">
+              <i data-lucide="package-plus" class="w-4 h-4"></i>
+              <span>Tambah Packaging</span>
+            </button>
+          </div>
+
+          <div id="packagingGridContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
         </div>
       </section>
 
@@ -564,9 +506,61 @@
           <label class="block text-xs font-semibold text-espresso mb-1">Kuota Maksimal per Kloter PO (Opsional)</label>
           <input type="number" id="menuQuota" min="0" placeholder="Contoh: 30 (isi 0 jika tanpa batas)" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-espresso/15 text-sm tabular-nums focus:outline-none focus:border-terracotta" />
         </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div class="col-span-2">
+            <label class="block text-xs font-semibold text-espresso mb-1">Packaging yang Dipakai</label>
+            <select id="menuPackagingId" class="w-full px-3 py-2.5 rounded-xl bg-white border border-espresso/15 text-xs font-semibold focus:outline-none focus:border-terracotta">
+              <option value="">-- Tanpa Packaging --</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-espresso mb-1">Pakai / Pcs</label>
+            <input type="number" id="menuPackagingQty" min="1" value="1" class="w-full px-3 py-2.5 rounded-xl bg-white border border-espresso/15 text-xs font-bold text-center tabular-nums focus:outline-none focus:border-terracotta" />
+          </div>
+        </div>
         <div class="flex gap-2.5 pt-2">
           <button type="button" onclick="closeMenuModal()" class="flex-1 py-2.5 rounded-xl bg-creamDark text-espresso text-sm font-semibold">Batal</button>
           <button type="submit" class="flex-[2] py-2.5 rounded-xl bg-terracotta text-white text-sm font-bold">Simpan Menu</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- MODAL 2B: TAMBAH / EDIT STOK PACKAGING                              -->
+  <!-- =================================================================== -->
+  <div id="packagingModal" class="fixed inset-0 z-50 hidden bg-espresso/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-cream w-full max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 bg-white border-b border-espresso/10 flex items-center justify-between">
+        <h3 id="packagingModalTitle" class="font-serif text-lg font-bold text-espresso">Tambah Stok Packaging</h3>
+        <button onclick="closePackagingModal()" class="w-8 h-8 rounded-full bg-creamDark flex items-center justify-center text-espresso">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form onsubmit="handleSavePackaging(event)" class="p-5 space-y-4">
+        <input type="hidden" id="editPackagingId" />
+        <div>
+          <label class="block text-xs font-semibold text-espresso mb-1">Nama Packaging *</label>
+          <input type="text" id="pkgName" required placeholder="Contoh: Kaleng Bulat 500gr / Box Hampers Gold" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-espresso/15 text-sm focus:outline-none focus:border-terracotta" />
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-espresso mb-1">Stok Saat Ini *</label>
+            <input type="number" id="pkgStock" required min="0" value="0" class="w-full px-3 py-2.5 rounded-xl bg-white border border-espresso/15 text-sm font-bold tabular-nums focus:outline-none focus:border-terracotta" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-espresso mb-1">Batas Minim</label>
+            <input type="number" id="pkgMinAlert" min="0" value="5" class="w-full px-3 py-2.5 rounded-xl bg-white border border-espresso/15 text-sm font-semibold tabular-nums focus:outline-none focus:border-terracotta" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-espresso mb-1">Satuan</label>
+            <input type="text" id="pkgUnit" value="pcs" placeholder="pcs / kaleng" class="w-full px-3 py-2.5 rounded-xl bg-white border border-espresso/15 text-sm focus:outline-none focus:border-terracotta" />
+          </div>
+        </div>
+        <div class="flex gap-2.5 pt-2">
+          <button type="button" onclick="closePackagingModal()" class="flex-1 py-2.5 rounded-xl bg-creamDark text-espresso text-sm font-semibold">Batal</button>
+          <button type="submit" class="flex-[2] py-2.5 rounded-xl bg-terracotta text-white text-sm font-bold">Simpan Packaging</button>
         </div>
       </form>
     </div>
@@ -663,10 +657,14 @@
           bankDetails: 'BCA 1234567890 a.n. Artisan Bakehouse\nMandiri 0987654321 a.n. Artisan Bakehouse'
         },
         menus: [
-          { id: 'menu-1', name: 'Nastar Wisman Klasik (500gr)', category: 'Kue Kering', price: 145000, quota: 40 },
-          { id: 'menu-2', name: 'Kastengel Edam Keju (500gr)', category: 'Kue Kering', price: 155000, quota: 35 },
-          { id: 'menu-3', name: 'Fudgy Brownies Sekat (20x20)', category: 'Cake & Brownies', price: 110000, quota: 25 },
-          { id: 'menu-4', name: 'Hampers Gold Box (3 Toples)', category: 'Hampers', price: 425000, quota: 15 }
+          { id: 'menu-1', name: 'Nastar Wisman Klasik (500gr)', category: 'Kue Kering', price: 145000, quota: 40, packagingId: 'pkg-1', packagingQty: 1 },
+          { id: 'menu-2', name: 'Kastengel Edam Keju (500gr)', category: 'Kue Kering', price: 155000, quota: 35, packagingId: 'pkg-1', packagingQty: 1 },
+          { id: 'menu-3', name: 'Fudgy Brownies Sekat (20x20)', category: 'Cake & Brownies', price: 110000, quota: 25, packagingId: '', packagingQty: 1 },
+          { id: 'menu-4', name: 'Hampers Gold Box (3 Toples)', category: 'Hampers', price: 425000, quota: 15, packagingId: 'pkg-2', packagingQty: 1 }
+        ],
+        packagings: [
+          { id: 'pkg-1', name: 'Kaleng Bulat 500gr', stock: 30, minAlert: 8, unit: 'kaleng' },
+          { id: 'pkg-2', name: 'Box Hampers Gold + Pita', stock: 12, minAlert: 5, unit: 'box' }
         ],
         orders: [
           {
@@ -722,6 +720,7 @@
         const def = getDefaultData();
         parsed.settings = Object.assign({}, def.settings, parsed.settings || {});
         if (!Array.isArray(parsed.menus)) parsed.menus = def.menus;
+        if (!Array.isArray(parsed.packagings)) parsed.packagings = [];
         if (!Array.isArray(parsed.orders)) parsed.orders = def.orders;
         if (!Array.isArray(parsed.expenses)) parsed.expenses = def.expenses;
         return parsed;
@@ -884,9 +883,46 @@
       renderDashboard();
       renderOrders();
       renderMenus();
+      renderPackagings();
       renderExpenses();
       renderSettings();
       refreshIcons();
+    }
+
+    // Hitung kebutuhan packaging dari 1 order (termasuk kue gratis Buy 7 Get 1)
+    function getOrderPackagingUsageMap(order) {
+      const usage = {};
+      if (!order) return usage;
+
+      const addMenuUsage = (menuName, qty) => {
+        if (!menuName || !qty) return;
+        const matchedMenu = appData.menus.find(m => m.name.trim().toLowerCase() === String(menuName).trim().toLowerCase());
+        if (matchedMenu && matchedMenu.packagingId) {
+          const perUnit = Math.max(1, Number(matchedMenu.packagingQty) || 1);
+          usage[matchedMenu.packagingId] = (usage[matchedMenu.packagingId] || 0) + (qty * perUnit);
+        }
+      };
+
+      (order.items || []).forEach(it => addMenuUsage(it.name, Number(it.qty) || 0));
+      if (order.freeItemName) {
+        addMenuUsage(order.freeItemName, 1);
+      }
+      return usage;
+    }
+
+    // Sesuaikan stok packaging berdasarkan selisih PO lama vs PO baru
+    function applyPackagingStockDelta(oldOrder, newOrder) {
+      if (!Array.isArray(appData.packagings) || appData.packagings.length === 0) return;
+      const oldUsage = getOrderPackagingUsageMap(oldOrder);
+      const newUsage = getOrderPackagingUsageMap(newOrder);
+      const allPkgIds = new Set([...Object.keys(oldUsage), ...Object.keys(newUsage)]);
+
+      allPkgIds.forEach(pkgId => {
+        const pkg = appData.packagings.find(p => p.id === pkgId);
+        if (!pkg) return;
+        const diff = (newUsage[pkgId] || 0) - (oldUsage[pkgId] || 0);
+        pkg.stock = Math.max(0, (Number(pkg.stock) || 0) - diff);
+      });
     }
 
     // =========================================================================
@@ -946,6 +982,24 @@
             <span class="px-3 py-1.5 rounded-xl bg-espresso text-white font-serif text-sm font-bold tabular-nums shrink-0">${qty} pcs</span>
           </div>
         `).join('');
+      }
+
+      // Low packaging alert box
+      const lowAlertBox = document.getElementById('lowPackagingAlertBox');
+      const lowAlertList = document.getElementById('lowPackagingListContainer');
+      const lowPkgs = (appData.packagings || []).filter(p => (Number(p.stock) || 0) <= (Number(p.minAlert) || 0));
+      if (lowAlertBox && lowAlertList) {
+        if (lowPkgs.length === 0) {
+          lowAlertBox.classList.add('hidden');
+        } else {
+          lowAlertBox.classList.remove('hidden');
+          lowAlertList.innerHTML = lowPkgs.map(p => `
+            <div class="p-3 rounded-xl bg-white border border-amber-300 flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-espresso truncate">${escapeHtml(p.name)}</span>
+              <span class="px-2.5 py-1 rounded-lg ${Number(p.stock) === 0 ? 'bg-red-100 text-red-700' : 'bg-amberBg text-amber-900'} text-[11px] font-bold tabular-nums shrink-0">Sisa ${p.stock} ${escapeHtml(p.unit || 'pcs')}</span>
+            </div>
+          `).join('');
+        }
       }
 
       // Upcoming deliveries
@@ -1135,11 +1189,15 @@
     };
 
     window.deleteOrder = function deleteOrder(orderId) {
-      openConfirmDialog('Hapus Pesanan PO?', 'Data pesanan ini akan dihapus permanen dari daftar.', () => {
+      openConfirmDialog('Hapus Pesanan PO?', 'Data pesanan ini akan dihapus permanen dan stok packaging terkait akan dikembalikan.', () => {
+        const targetOrder = appData.orders.find(o => o.id === orderId);
+        if (targetOrder) {
+          applyPackagingStockDelta(targetOrder, null);
+        }
         appData.orders = appData.orders.filter(o => o.id !== orderId);
         saveData();
         renderAllViews();
-        showToast('Pesanan PO dihapus.');
+        showToast('Pesanan PO dihapus & stok packaging dikembalikan.');
       });
     };
 
@@ -1358,7 +1416,7 @@
         const idx = appData.orders.findIndex(o => o.id === editId);
         if (idx !== -1) {
           const existing = appData.orders[idx];
-          appData.orders[idx] = {
+          const updatedOrder = {
             ...existing,
             customerName,
             customerPhone,
@@ -1373,11 +1431,13 @@
             dpAmount: paymentStatus === 'Lunas' ? finalTotal : dpAmount,
             notes
           };
+          applyPackagingStockDelta(existing, updatedOrder);
+          appData.orders[idx] = updatedOrder;
         }
-        showToast('Pesanan PO berhasil diperbarui!');
+        showToast('Pesanan PO & stok packaging diperbarui!');
       } else {
         const nextNum = 2601 + appData.orders.length;
-        appData.orders.unshift({
+        const newOrder = {
           id: 'ord-' + Date.now(),
           orderCode: 'PO-' + nextNum,
           customerName,
@@ -1393,8 +1453,10 @@
           dpAmount: paymentStatus === 'Lunas' ? finalTotal : dpAmount,
           fulfillmentStatus: 'Antrean',
           notes
-        });
-        showToast('Pesanan PO baru tersimpan!');
+        };
+        applyPackagingStockDelta(null, newOrder);
+        appData.orders.unshift(newOrder);
+        showToast('Pesanan PO tersimpan & stok packaging terpotong!');
       }
 
       saveData();
@@ -1506,6 +1568,7 @@ Terima kasih sudah memesan di *${bakery}*! 🤎`;
         const booked = bookedMap[(menu.name || '').trim().toLowerCase()] || 0;
         const quota = Number(menu.quota) || 0;
         const pct = quota > 0 ? Math.min(100, Math.round((booked / quota) * 100)) : 0;
+        const linkedPkg = (appData.packagings || []).find(p => p.id === menu.packagingId);
 
         return `
           <div class="bg-white p-5 rounded-2xl border border-espresso/10 shadow-2xs flex flex-col justify-between space-y-4">
@@ -1523,6 +1586,7 @@ Terima kasih sudah memesan di *${bakery}*! 🤎`;
               </div>
               <h4 class="font-serif text-base font-bold text-espresso mt-2">${escapeHtml(menu.name)}</h4>
               <p class="font-serif text-lg font-bold text-terracotta mt-1 tabular-nums">${formatRupiah(menu.price)}</p>
+              ${linkedPkg ? `<p class="text-[11px] text-espresso/65 mt-1.5 flex items-center gap-1"><i data-lucide="package" class="w-3.5 h-3.5 text-sage"></i><span>${Number(menu.packagingQty) || 1}x ${escapeHtml(linkedPkg.name)} (Sisa: ${linkedPkg.stock})</span></p>` : ''}
             </div>
 
             <div class="pt-3 border-t border-espresso/10 space-y-1.5">
@@ -1542,6 +1606,17 @@ Terima kasih sudah memesan di *${bakery}*! 🤎`;
       refreshIcons();
     }
 
+    function populateMenuPackagingSelect(selectedPkgId = '') {
+      const sel = document.getElementById('menuPackagingId');
+      if (!sel) return;
+      const opts = ['<option value="">-- Tanpa Packaging --</option>'];
+      (appData.packagings || []).forEach(p => {
+        const isSel = selectedPkgId && p.id === selectedPkgId ? 'selected' : '';
+        opts.push(`<option value="${escapeHtml(p.id)}" ${isSel}>${escapeHtml(p.name)} (Stok: ${p.stock})</option>`);
+      });
+      sel.innerHTML = opts.join('');
+    }
+
     window.openMenuModal = function openMenuModal(menuId = null) {
       if (menuId) {
         const m = appData.menus.find(x => x.id === menuId);
@@ -1552,6 +1627,8 @@ Terima kasih sudah memesan di *${bakery}*! 🤎`;
         document.getElementById('menuCategory').value = m.category || 'Kue Kering';
         document.getElementById('menuPrice').value = m.price;
         document.getElementById('menuQuota').value = m.quota || 0;
+        populateMenuPackagingSelect(m.packagingId || '');
+        document.getElementById('menuPackagingQty').value = m.packagingQty || 1;
       } else {
         document.getElementById('menuModalTitle').textContent = 'Tambah Menu Kue';
         document.getElementById('editMenuId').value = '';
@@ -1559,6 +1636,8 @@ Terima kasih sudah memesan di *${bakery}*! 🤎`;
         document.getElementById('menuCategory').value = 'Kue Kering';
         document.getElementById('menuPrice').value = '';
         document.getElementById('menuQuota').value = 30;
+        populateMenuPackagingSelect('');
+        document.getElementById('menuPackagingQty').value = 1;
       }
       document.getElementById('menuModal').classList.remove('hidden');
       refreshIcons();
@@ -1575,6 +1654,8 @@ Terima kasih sudah memesan di *${bakery}*! 🤎`;
       const category = document.getElementById('menuCategory').value;
       const price = Number(document.getElementById('menuPrice').value) || 0;
       const quota = Number(document.getElementById('menuQuota').value) || 0;
+      const packagingId = document.getElementById('menuPackagingId')?.value || '';
+      const packagingQty = Math.max(1, Number(document.getElementById('menuPackagingQty')?.value) || 1);
 
       if (!name || price <= 0) {
         showToast('Isi nama kue dan harga jual dengan benar.');
@@ -1584,7 +1665,7 @@ Terima kasih sudah memesan di *${bakery}*! 🤎`;
       if (editId) {
         const idx = appData.menus.findIndex(m => m.id === editId);
         if (idx !== -1) {
-          appData.menus[idx] = { ...appData.menus[idx], name, category, price, quota };
+          appData.menus[idx] = { ...appData.menus[idx], name, category, price, quota, packagingId, packagingQty };
         }
         showToast('Menu diperbarui!');
       } else {
@@ -1593,7 +1674,9 @@ Terima kasih sudah memesan di *${bakery}*! 🤎`;
           name,
           category,
           price,
-          quota
+          quota,
+          packagingId,
+          packagingQty
         });
         showToast('Menu baru ditambahkan!');
       }
@@ -1609,6 +1692,143 @@ Terima kasih sudah memesan di *${bakery}*! 🤎`;
         saveData();
         renderAllViews();
         showToast('Menu dihapus.');
+      });
+    };
+
+    // =========================================================================
+    // 7B. PACKAGING STOCK MANAGEMENT
+    // =========================================================================
+    function renderPackagings() {
+      const container = document.getElementById('packagingGridContainer');
+      if (!container) return;
+
+      const list = appData.packagings || [];
+      if (list.length === 0) {
+        container.innerHTML = `<div class="col-span-full p-8 text-center rounded-2xl bg-white border border-espresso/10 text-xs text-espresso/60">Belum ada data stok packaging (kaleng/toples/box). Klik "Tambah Packaging" untuk mulai mencatat stok.</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map(pkg => {
+        const stock = Number(pkg.stock) || 0;
+        const minAlert = Number(pkg.minAlert) || 0;
+        const isEmpty = stock === 0;
+        const isLow = stock > 0 && stock <= minAlert;
+        const badgeClass = isEmpty
+          ? 'bg-red-100 text-red-700'
+          : (isLow ? 'bg-amberBg text-amber-800' : 'bg-sageBg text-sage');
+        const statusText = isEmpty ? 'Stok Habis' : (isLow ? 'Menipis' : 'Aman');
+
+        return `
+          <div class="bg-white p-5 rounded-2xl border border-espresso/10 shadow-2xs flex flex-col justify-between space-y-4">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${badgeClass}">${statusText}</span>
+                <div class="flex items-center gap-1">
+                  <button onclick="openPackagingModal('${pkg.id}')" class="p-1.5 rounded-lg text-espresso/70 hover:bg-creamDark" title="Edit Packaging">
+                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button onclick="deletePackaging('${pkg.id}')" class="p-1.5 rounded-lg text-red-600 hover:bg-red-50" title="Hapus Packaging">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </div>
+              <h4 class="font-serif text-base font-bold text-espresso mt-2">${escapeHtml(pkg.name)}</h4>
+              <p class="font-serif text-2xl font-bold ${isEmpty ? 'text-red-600' : 'text-espresso'} mt-1 tabular-nums">${stock} <span class="text-xs font-sans font-semibold text-espresso/60">${escapeHtml(pkg.unit || 'pcs')}</span></p>
+              <p class="text-[11px] text-espresso/55 mt-0.5">Batas peringatan minim: ${minAlert} ${escapeHtml(pkg.unit || 'pcs')}</p>
+            </div>
+
+            <div class="pt-3 border-t border-espresso/10 flex items-center gap-1.5">
+              <button onclick="adjustPackagingStock('${pkg.id}', -1)" class="px-2.5 py-1.5 rounded-xl bg-creamDark text-espresso text-xs font-bold hover:bg-espresso/15 transition">-1</button>
+              <button onclick="adjustPackagingStock('${pkg.id}', 1)" class="px-2.5 py-1.5 rounded-xl bg-creamDark text-espresso text-xs font-bold hover:bg-espresso/15 transition">+1</button>
+              <button onclick="adjustPackagingStock('${pkg.id}', 10)" class="flex-1 py-1.5 rounded-xl bg-sageBg text-sage text-xs font-bold hover:bg-sage hover:text-white transition">+10 Restock</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+      refreshIcons();
+    }
+
+    window.adjustPackagingStock = function adjustPackagingStock(pkgId, delta) {
+      const pkg = (appData.packagings || []).find(p => p.id === pkgId);
+      if (!pkg) return;
+      pkg.stock = Math.max(0, (Number(pkg.stock) || 0) + delta);
+      saveData();
+      renderAllViews();
+      showToast(`Stok ${pkg.name}: ${pkg.stock} ${pkg.unit || 'pcs'}`);
+    };
+
+    window.openPackagingModal = function openPackagingModal(pkgId = null) {
+      if (pkgId) {
+        const p = (appData.packagings || []).find(x => x.id === pkgId);
+        if (!p) return;
+        document.getElementById('packagingModalTitle').textContent = 'Edit Stok Packaging';
+        document.getElementById('editPackagingId').value = p.id;
+        document.getElementById('pkgName').value = p.name;
+        document.getElementById('pkgStock').value = Number(p.stock) || 0;
+        document.getElementById('pkgMinAlert').value = Number(p.minAlert) || 0;
+        document.getElementById('pkgUnit').value = p.unit || 'pcs';
+      } else {
+        document.getElementById('packagingModalTitle').textContent = 'Tambah Stok Packaging';
+        document.getElementById('editPackagingId').value = '';
+        document.getElementById('pkgName').value = '';
+        document.getElementById('pkgStock').value = 20;
+        document.getElementById('pkgMinAlert').value = 5;
+        document.getElementById('pkgUnit').value = 'pcs';
+      }
+      document.getElementById('packagingModal').classList.remove('hidden');
+      refreshIcons();
+    };
+
+    window.closePackagingModal = function closePackagingModal() {
+      document.getElementById('packagingModal').classList.add('hidden');
+    };
+
+    window.handleSavePackaging = function handleSavePackaging(e) {
+      e.preventDefault();
+      const editId = document.getElementById('editPackagingId').value;
+      const name = document.getElementById('pkgName').value.trim();
+      const stock = Math.max(0, Number(document.getElementById('pkgStock').value) || 0);
+      const minAlert = Math.max(0, Number(document.getElementById('pkgMinAlert').value) || 0);
+      const unit = document.getElementById('pkgUnit').value.trim() || 'pcs';
+
+      if (!name) {
+        showToast('Isi nama packaging terlebih dahulu.');
+        return;
+      }
+
+      if (!Array.isArray(appData.packagings)) appData.packagings = [];
+
+      if (editId) {
+        const idx = appData.packagings.findIndex(p => p.id === editId);
+        if (idx !== -1) {
+          appData.packagings[idx] = { ...appData.packagings[idx], name, stock, minAlert, unit };
+        }
+        showToast('Stok packaging diperbarui!');
+      } else {
+        appData.packagings.push({
+          id: 'pkg-' + Date.now(),
+          name,
+          stock,
+          minAlert,
+          unit
+        });
+        showToast('Packaging baru ditambahkan!');
+      }
+
+      saveData();
+      closePackagingModal();
+      renderAllViews();
+    };
+
+    window.deletePackaging = function deletePackaging(pkgId) {
+      openConfirmDialog('Hapus Packaging?', 'Packaging ini akan dihapus dan tautannya pada menu kue akan dilepas.', () => {
+        appData.packagings = (appData.packagings || []).filter(p => p.id !== pkgId);
+        appData.menus.forEach(m => {
+          if (m.packagingId === pkgId) m.packagingId = '';
+        });
+        saveData();
+        renderAllViews();
+        showToast('Packaging dihapus.');
       });
     };
 
